@@ -3,6 +3,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import AuthNav from "@/components/auth/AuthNav";
 import { ShortlistProvider } from "@/components/ShortlistProvider";
 
 const geist = Geist({ subsets: ["latin"] });
@@ -26,7 +27,7 @@ export default function RootLayout({
         className={`${geist.className} flex min-h-screen flex-col bg-slate-50 text-slate-900`}
       >
         <ShortlistProvider>
-          <Navbar />
+          <Navbar authSlot={<AuthNav />} />
           <main className="flex-1">{children}</main>
           <Footer />
         </ShortlistProvider>

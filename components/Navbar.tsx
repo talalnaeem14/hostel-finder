@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useShortlist } from "@/components/ShortlistProvider";
 
 interface NavItem {
@@ -18,7 +18,7 @@ const items: NavItem[] = [
   { href: "/about", label: "About" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ authSlot }: { authSlot?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const { count } = useShortlist();
@@ -57,31 +57,39 @@ export default function Navbar() {
           {open ? "✕" : "☰"}
         </button>
 
-        <ul className="hidden gap-1 md:flex">
-          {items.map((item) => (
-            <li key={item.href}>
-              <Link href={item.href} className={linkClass(item.href)}>
-                {renderLabel(item)}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="hidden items-center gap-4 md:flex">
+          <ul className="flex gap-1">
+            {items.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className={linkClass(item.href)}>
+                  {renderLabel(item)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="text-sm font-medium text-slate-700">{authSlot}</div>
+        </div>
       </nav>
 
       {open && (
-        <ul className="space-y-1 border-t px-4 py-2 md:hidden">
-          {items.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className={linkClass(item.href)}
-                onClick={() => setOpen(false)}
-              >
-                {renderLabel(item)}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="border-t px-4 py-2 md:hidden">
+          <ul className="space-y-1">
+            {items.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={linkClass(item.href)}
+                  onClick={() => setOpen(false)}
+                >
+                  {renderLabel(item)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 border-t pt-2 text-sm font-medium text-slate-700">
+            {authSlot}
+          </div>
+        </div>
       )}
     </header>
   );
