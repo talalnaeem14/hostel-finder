@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1, "Email is required").email("Enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(60, "Name is too long"),
+  email: z.string().trim().toLowerCase().min(1, "Email is required").email("Enter a valid email address"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(/[A-Za-z]/, "Password must contain a letter")
+    .regex(/\d/, "Password must contain a number"),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export type FormState = {
+  error?: string;
+  fieldErrors?: Record<string, string>;
+};
+
+// first message per field, for showing under inputs
+export function fieldErrors(err: z.ZodError): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const issue of err.issues) {
+    const key = String(issue.path[0] ?? "form");
+    if (!out[key]) out[key] = issue.message;
+  }
+  return out;
+}
