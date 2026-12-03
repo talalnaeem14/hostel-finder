@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  OWNER
+  ADMIN
+}
+
+enum Gender {
+  Male
+  Female
+}
+
+enum RoomType {
+  Single
+  Double
+  Shared
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now())
+  hostels       Hostel[]       @relation("OwnedHostels")
+  favourites    Favourite[]
+  visitRequests VisitRequest[]
+}
+
+model Hostel {
+  id            String         @id @default(auto()) @map("_id") @db.ObjectId
+  name          String
+  area          String
+  city          String
+  rent          Int
+  gender        Gender
+  roomType      RoomType
+  rating        Float          @default(0)
+  distanceKm    Float
+  image         String
+  description   String
+  createdAt     DateTime       @default(now())
+  ownerId       String         @db.ObjectId
+  owner         User           @relation("OwnedHostels", fields: [ownerId], references: [id])
+  amenityIds    String[]       @db.ObjectId
+  amenities     Amenity[]      @relation(fields: [amenityIds], references: [id])
+  favourites    Favourite[]
+  visitRequests VisitRequest[]
+}
+
+model Amenity {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String   @unique
+  hostelIds String[] @db.ObjectId
+  hostels   Hostel[] @relation(fields: [hostelIds], references: [id])
+}
+
+model Favourite {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  hostelId  String   @db.ObjectId
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostel    Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hostelId])
+}
+
+model VisitRequest {
+  id        String        @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  phone     String
+  email     String
+  date      DateTime
+  message   String?
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  userId    String        @db.ObjectId
+  hostelId  String        @db.ObjectId
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostel    Hostel        @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+}
