@@ -56,10 +56,10 @@ Owner 1 owns the first 10 seeded hostels and Owner 2 owns the other 10. To test 
 
 | Role | Can do |
 |---|---|
-| Public (logged out) | Browse hostels and open hostel details |
+| Public (logged out) | Browse hostels and open hostel details. Saving a hostel or sending a visit request needs an account |
 | USER | Everything above, plus save favourites and create, edit and cancel their own visit requests |
-| OWNER (bonus role) | Create, edit and delete only their own hostels (through the API) and see visit requests for them |
-| ADMIN | Open `/admin`, manage every hostel, see all users and requests |
+| OWNER (bonus role) | Create, edit and delete only their own hostels (through the API) and see, approve or reject visit requests for them |
+| ADMIN | Open `/admin`, manage every hostel, see all users and requests, approve or reject any request |
 
 ## Database design
 
@@ -82,9 +82,10 @@ ERD: [docs/erd.png](docs/erd.png) (editable source: `docs/erd.drawio`)
 | `/hostels/[id]` | Public | Detail page for one hostel (404 for unknown IDs) |
 | `/about` | Public | About the app and the team |
 | `/login`, `/register` | Public | Login and registration. Logged-in users are redirected to their dashboard |
-| `/shortlist` | TODO (C) | Saved hostels |
-| `/visit-request` | TODO (C) | Visit request form (`?hostel=<id>` prefills the hostel) |
-| `/dashboard` | Logged in | User dashboard (own requests and favourites) |
+| `/shortlist` | Logged in | The user's saved hostels, read from the database, each with a "Request a visit" button |
+| `/visit-request` | Logged in | Visit request form (`?hostel=<id>` prefills the hostel). Shows a confirmation modal on success |
+| `/dashboard` | Logged in | Own visit requests (edit or cancel while PENDING) and a shortlist preview. OWNER and ADMIN also see the requests received, with Approve and Reject buttons |
+| `/dashboard/requests/[id]/edit` | Logged in | Edit one of your own PENDING visit requests (404 for someone else's request) |
 | `/admin` | Admin only | Admin dashboard with totals and recent users |
 | `/admin/hostels` | Admin only | Table of all hostels with edit and delete buttons |
 | `/admin/hostels/new` | Admin only | Form to add a hostel (Server Action, validated with Zod) |
@@ -105,15 +106,22 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 | GET | `/api/hostels/[id]` | No | Public | none | 200 `{ hostel }`, 404 |
 | PATCH | `/api/hostels/[id]` | Yes | ADMIN, or the OWNER of that hostel | any hostel fields | 200 `{ hostel }`, 400, 401, 403, 404 |
 | DELETE | `/api/hostels/[id]` | Yes | ADMIN, or the OWNER of that hostel | none | 200 `{ message }`, 401, 403, 404. Its favourites and visit requests are deleted too |
-| GET, POST | `/api/visit-requests` | TODO (C) | | | |
-| PATCH, DELETE | `/api/visit-requests/[id]` | TODO (C) | | | |
-| POST, DELETE | `/api/favourites` | TODO (C) | | | |
+| GET | `/api/visit-requests?status=&page=&limit=` | Yes | Any role | none (query parameters) | 200 `{ data, page, limit, total, totalPages }`, 400, 401. USER sees own, OWNER sees own and requests for their hostels, ADMIN sees all |
+| POST | `/api/visit-requests` | Yes | Any role | `{ name, phone, email, hostelId, date, message? }` | 201 `{ visitRequest }`, 400, 401, 404. The user is always the session user |
+| GET | `/api/visit-requests/[id]` | Yes | The requester, the hostel's OWNER or ADMIN | none | 200 `{ visitRequest }`, 401, 403, 404 |
+| PATCH | `/api/visit-requests/[id]` | Yes | The requester edits their own PENDING request. The hostel's OWNER or ADMIN sets `status` | any editable field, or `{ status }` | 200 `{ visitRequest }`, 400, 401, 403, 404 |
+| DELETE | `/api/visit-requests/[id]` | Yes | The requester (PENDING only) or ADMIN | none | 200 `{ message }`, 400, 401, 403, 404 |
+| GET | `/api/favourites` | Yes | Any role | none | 200 `{ data }` (own favourites only), 401 |
+| POST | `/api/favourites` | Yes | Any role | `{ hostelId }` | 201 `{ favourite }`, 400 (invalid id or already saved), 401, 404 |
+| DELETE | `/api/favourites` | Yes | Any role | `{ hostelId }` | 200 `{ message }`, 400, 401, 404. Only your own favourites can be removed |
 
 ## Security
 
 - Passwords are hashed with bcrypt (10 rounds). Queries and API responses use Prisma `select` and never return `passwordHash`.
-- `proxy.ts` is the first check. Logged-out users on `/dashboard/*` or `/admin/*` are redirected to `/login?callbackUrl=...`, logged-in users on `/login` or `/register` go to their dashboard, and non-admins on `/admin/*` go to `/403`.
+- `proxy.ts` is the first check. Logged-out users on `/dashboard/*`, `/admin/*`, `/shortlist` or `/visit-request` are redirected to `/login?callbackUrl=...`, logged-in users on `/login` or `/register` go to their dashboard, and non-admins on `/admin/*` go to `/403`.
 - Every protected Route Handler, Server Action and page checks the session and role again on the server (`requireApiUser`, `requireUser`, `requireRole`) and checks ownership (`canManageHostel`, `canAccessOwn`).
+- The owner of a favourite or visit request always comes from the session, never from the request body. Changing an id in the URL does not expose another user's record: the API returns 403 and the edit page returns 404.
+- Only the hostel's OWNER or an ADMIN can change a request's status, and a requester can only edit or cancel a request while it is PENDING.
 - All input is validated with Zod. The role is never taken from user input.
 - Secrets live in `.env`, which is git-ignored. `.env.example` holds placeholders.
 - Users never see stack traces. `error.tsx` shows a friendly message and API errors return a generic 500.
@@ -124,7 +132,7 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 |---|---|---|
 | **A: Talal Naeem** | Authentication (register, login, logout, bcrypt), session and role helpers (`lib/session.ts`, `lib/api.ts`, `lib/permissions.ts`), `proxy.ts`, `/login`, `/register`, `/admin`, `/403`, `/`, `/about`, `app/layout.tsx`, `not-found.tsx`, `prisma/schema.prisma`, `lib/prisma.ts`, `prisma/seed.ts`, `.env.example`, ERD, README, Vercel deployment | Navbar (with shortlist count badge and auth slot), Footer, Button, Hero, SectionHeading, LoginForm, RegisterForm, AuthNav |
 | **B: Hassam Ali** | Hostel API (`app/api/hostels`, 5 endpoints with search, filter and pagination), database queries (`lib/hostels.ts`), Zod validation (`lib/hostel-validation.ts`), Server Actions (`app/actions/hostels.ts`: create, update, delete), `/hostels`, `/hostels/[id]` with `generateMetadata`, `loading.tsx` and `error.tsx`, admin hostel management (`/admin/hostels`, `/new`, `/[id]/edit`), seed data (20 hostels) | HostelCard, SearchBar, FilterPanel, HostelGallery, AmenityList, RatingBadge, HostelsExplorer, HostelForm, DeleteHostelButton |
-| **C: Ahsan Arshad** | TODO: favourites and visit requests (Server Actions and endpoints), `/dashboard`, `/visit-request`, `/shortlist`, form feedback, `error.tsx` | VisitRequestForm, FormField, ConfirmationModal, FavouriteButton, ShortlistProvider, ShortlistView |
+| **C: Ahsan Arshad** | Favourites and visit requests: 5 endpoint files (`app/api/favourites/route.ts`, `app/api/visit-requests/route.ts` and `[id]/route.ts`) and 5 Server Actions (`app/actions/favourites.ts`, `app/actions/visit-requests.ts`: toggle favourite, create, update, cancel, approve or reject), Zod validation (`lib/visit-validation.ts`), helpers (`lib/visits.ts`, `lib/favourites.ts`), `/dashboard`, `/dashboard/requests/[id]/edit`, `/shortlist` and `/visit-request` read from the database, `loading.tsx` and `error.tsx` for `/dashboard` and `/shortlist`, small edits to `app/layout.tsx` and `proxy.ts` | VisitRequestForm, FormField, ConfirmationModal, FavouriteButton, ShortlistProvider, ShortlistView, StatusBadge, ConfirmActionButton |
 
 ## Client Components
 
@@ -135,10 +143,11 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 | HostelsExplorer | B | Holds the search, filter and sort state |
 | HostelForm | B | `useActionState` for pending state and field errors from the hostel Server Actions |
 | DeleteHostelButton | B | Browser `confirm()` before the delete Server Action runs |
-| VisitRequestForm | C | Form state, validation errors and submit state |
-| ShortlistProvider, FavouriteButton, ShortlistView | C | Shared shortlist state through React context, plus click handlers |
+| VisitRequestForm | C | `useActionState` for pending state, Zod field errors and kept input, plus the confirmation modal |
+| ShortlistProvider, FavouriteButton, ShortlistView | C | Shared shortlist state through React context. The provider saves each change through a Server Action and redirects logged-out users to `/login` |
+| ConfirmActionButton | C | Browser `confirm()` before the cancel Server Action runs |
 
-Pages stay Server Components and read directly from the database. `AuthNav` is a Server Component passed into the Navbar as a prop, so the Navbar can stay a Client Component.
+Pages stay Server Components and read directly from the database. `AuthNav` is a Server Component passed into the Navbar as a prop, so the Navbar can stay a Client Component. `StatusBadge` has no state, so it stays a Server Component.
 
 ## Links
 
@@ -148,5 +157,5 @@ Pages stay Server Components and read directly from the database. `AuthNav` is a
 
 ## AI tools used
 
-- **Claude (Anthropic):** used for planning the work split, help with project setup and Git, and code assistance for the Prisma schema, seed script, authentication, proxy, hostel API and README. All members reviewed and can explain the code they present.
+- **Claude (Anthropic):** used for planning the work split, help with project setup and Git, and code assistance for the Prisma schema, seed script, authentication, proxy, hostel API, favourites, visit requests, dashboard and README. All members reviewed and can explain the code they present.
 - TODO: add any other tools used (Copilot, ChatGPT and so on), if any.
