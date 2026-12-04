@@ -3,10 +3,11 @@
 import HostelCard from "@/components/HostelCard";
 import Button from "@/components/Button";
 import { useShortlist } from "@/components/ShortlistProvider";
-import { hostels } from "@/data/hostels";
+import type { Hostel } from "@/types/hostel";
 
-export default function ShortlistView() {
+export default function ShortlistView({ hostels }: { hostels: Hostel[] }) {
   const { ids } = useShortlist();
+  // filtering by the provider's ids makes an unsaved card disappear immediately
   const saved = hostels.filter((h) => ids.includes(h.id));
 
   if (saved.length === 0) {

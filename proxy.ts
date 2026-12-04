@@ -10,7 +10,8 @@ export const proxy = auth((req) => {
   const path = nextUrl.pathname;
   const user = req.auth?.user;
 
-  const isProtected = path.startsWith("/dashboard") || path.startsWith("/admin");
+  const protectedPrefixes = ["/dashboard", "/admin", "/shortlist", "/visit-request"];
+  const isProtected = protectedPrefixes.some((p) => path === p || path.startsWith(p + "/"));
 
   // 1. Logged out on a protected page -> /login with callbackUrl
   if (!user && isProtected) {
@@ -33,5 +34,12 @@ export const proxy = auth((req) => {
 });
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/admin/:path*", "/login", "/register"],
+  matcher: [
+    "/dashboard/:path*",
+    "/admin/:path*",
+    "/shortlist/:path*",
+    "/visit-request/:path*",
+    "/login",
+    "/register",
+  ],
 };
