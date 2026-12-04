@@ -7,13 +7,13 @@ import HostelCard from "@/components/HostelCard";
 import SearchBar from "@/components/SearchBar";
 import FilterPanel from "@/components/FilterPanel";
 
-const MAX_RENT = 30000;
+const MIN_RENT_LIMIT = 30000;
 
 const defaultFilters: HostelFilters = {
   area: "All",
   gender: "All",
   roomType: "All",
-  maxRent: MAX_RENT,
+  maxRent: Infinity, // "no limit" until the user moves the slider
   sort: "default",
 };
 
@@ -29,6 +29,12 @@ export default function HostelsExplorer({ hostels }: HostelsExplorerProps) {
     () => Array.from(new Set(hostels.map((h) => h.area))).sort(),
     [hostels]
   );
+
+  // slider upper bound follows the most expensive hostel in the database
+  const maxRentLimit = useMemo(() => {
+    const highest = Math.max(0, ...hostels.map((h) => h.rent));
+    return Math.max(MIN_RENT_LIMIT, Math.ceil(highest / 1000) * 1000);
+  }, [hostels]);
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -75,9 +81,9 @@ export default function HostelsExplorer({ hostels }: HostelsExplorerProps) {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
       <aside className="lg:col-span-1">
         <FilterPanel
-          filters={filters}
+          filters={{ ...filters, maxRent: Math.min(filters.maxRent, maxRentLimit) }}
           areas={areas}
-          maxRentLimit={MAX_RENT}
+          maxRentLimit={maxRentLimit}
           onChange={setFilters}
           onReset={resetAll}
         />
