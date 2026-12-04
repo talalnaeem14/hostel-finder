@@ -58,7 +58,7 @@ Owner 1 owns the first 10 seeded hostels and Owner 2 owns the other 10. To test 
 |---|---|
 | Public (logged out) | Browse hostels and open hostel details |
 | USER | Everything above, plus save favourites and create, edit and cancel their own visit requests |
-| OWNER (bonus role) | Create, edit and delete only their own hostels and see visit requests for them |
+| OWNER (bonus role) | Create, edit and delete only their own hostels (through the API) and see visit requests for them |
 | ADMIN | Open `/admin`, manage every hostel, see all users and requests |
 
 ## Database design
@@ -86,7 +86,9 @@ ERD: [docs/erd.png](docs/erd.png) (editable source: `docs/erd.drawio`)
 | `/visit-request` | TODO (C) | Visit request form (`?hostel=<id>` prefills the hostel) |
 | `/dashboard` | Logged in | User dashboard (own requests and favourites) |
 | `/admin` | Admin only | Admin dashboard with totals and recent users |
-| `/admin/hostels` | Admin only | TODO (B) hostel management |
+| `/admin/hostels` | Admin only | Table of all hostels with edit and delete buttons |
+| `/admin/hostels/new` | Admin only | Form to add a hostel (Server Action, validated with Zod) |
+| `/admin/hostels/[id]/edit` | Admin only | Form to edit one hostel (404 for unknown ids) |
 | `/403` | Public | Shown when a logged-in user opens a page they are not allowed to |
 | any other URL | Public | Custom 404 page |
 
@@ -98,11 +100,11 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 |---|---|---|---|---|---|
 | POST | `/api/auth/register` | No | Public | `{ name, email, password }` | 201 `{ user }` without the password hash, 400 on invalid input or duplicate email |
 | GET, POST | `/api/auth/[...nextauth]` | Handled by Auth.js | | login, logout and session requests | |
-| GET | `/api/hostels?q=&area=&page=` | TODO (B) | | | |
-| POST | `/api/hostels` | TODO (B) | | | |
-| GET | `/api/hostels/[id]` | TODO (B) | | | |
-| PATCH | `/api/hostels/[id]` | TODO (B) | | | |
-| DELETE | `/api/hostels/[id]` | TODO (B) | | | |
+| GET | `/api/hostels?q=&area=&gender=&roomType=&maxRent=&page=&limit=` | No | Public | none (query parameters) | 200 `{ data, page, limit, total, totalPages }`, 400 on invalid query |
+| POST | `/api/hostels` | Yes | ADMIN, OWNER | `{ name, area, city, rent, gender, roomType, distanceKm, description, rating?, image?, amenities? }` | 201 `{ hostel }`, 400, 401, 403. The owner is always the logged-in user |
+| GET | `/api/hostels/[id]` | No | Public | none | 200 `{ hostel }`, 404 |
+| PATCH | `/api/hostels/[id]` | Yes | ADMIN, or the OWNER of that hostel | any hostel fields | 200 `{ hostel }`, 400, 401, 403, 404 |
+| DELETE | `/api/hostels/[id]` | Yes | ADMIN, or the OWNER of that hostel | none | 200 `{ message }`, 401, 403, 404. Its favourites and visit requests are deleted too |
 | GET, POST | `/api/visit-requests` | TODO (C) | | | |
 | PATCH, DELETE | `/api/visit-requests/[id]` | TODO (C) | | | |
 | POST, DELETE | `/api/favourites` | TODO (C) | | | |
@@ -121,7 +123,7 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 | Member | Pages and files | Components |
 |---|---|---|
 | **A: Talal Naeem** | Authentication (register, login, logout, bcrypt), session and role helpers (`lib/session.ts`, `lib/api.ts`, `lib/permissions.ts`), `proxy.ts`, `/login`, `/register`, `/admin`, `/403`, `/`, `/about`, `app/layout.tsx`, `not-found.tsx`, `prisma/schema.prisma`, `lib/prisma.ts`, `prisma/seed.ts`, `.env.example`, ERD, README, Vercel deployment | Navbar (with shortlist count badge and auth slot), Footer, Button, Hero, SectionHeading, LoginForm, RegisterForm, AuthNav |
-| **B: Hassam Ali** | TODO: hostel CRUD API, `/hostels`, `/hostels/[id]`, `loading.tsx`, admin hostel management, database queries | HostelCard, SearchBar, FilterPanel, HostelGallery, AmenityList, RatingBadge, HostelsExplorer |
+| **B: Hassam Ali** | Hostel API (`app/api/hostels`, 5 endpoints with search, filter and pagination), database queries (`lib/hostels.ts`), Zod validation (`lib/hostel-validation.ts`), Server Actions (`app/actions/hostels.ts`: create, update, delete), `/hostels`, `/hostels/[id]` with `generateMetadata`, `loading.tsx` and `error.tsx`, admin hostel management (`/admin/hostels`, `/new`, `/[id]/edit`), seed data (20 hostels) | HostelCard, SearchBar, FilterPanel, HostelGallery, AmenityList, RatingBadge, HostelsExplorer, HostelForm, DeleteHostelButton |
 | **C: Ahsan Arshad** | TODO: favourites and visit requests (Server Actions and endpoints), `/dashboard`, `/visit-request`, `/shortlist`, form feedback, `error.tsx` | VisitRequestForm, FormField, ConfirmationModal, FavouriteButton, ShortlistProvider, ShortlistView |
 
 ## Client Components
@@ -131,6 +133,8 @@ All errors use one shape: `{ "error": "message" }`. Status codes used: 200, 201,
 | Navbar | A | Mobile menu toggle (`useState`), click handlers and active link (`usePathname`) |
 | LoginForm, RegisterForm | A | `useActionState` for pending state and field errors from the Server Actions |
 | HostelsExplorer | B | Holds the search, filter and sort state |
+| HostelForm | B | `useActionState` for pending state and field errors from the hostel Server Actions |
+| DeleteHostelButton | B | Browser `confirm()` before the delete Server Action runs |
 | VisitRequestForm | C | Form state, validation errors and submit state |
 | ShortlistProvider, FavouriteButton, ShortlistView | C | Shared shortlist state through React context, plus click handlers |
 
@@ -144,5 +148,5 @@ Pages stay Server Components and read directly from the database. `AuthNav` is a
 
 ## AI tools used
 
-- **Claude (Anthropic):** used for planning the work split, help with project setup and Git, and code assistance for the Prisma schema, seed script, authentication, proxy and README. All members reviewed and can explain the code they present.
-- TODO: B and C add any other tools they used.
+- **Claude (Anthropic):** used for planning the work split, help with project setup and Git, and code assistance for the Prisma schema, seed script, authentication, proxy, hostel API and README. All members reviewed and can explain the code they present.
+- TODO: add any other tools used (Copilot, ChatGPT and so on), if any.
