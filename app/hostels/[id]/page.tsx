@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import AmenityList from "@/components/AmenityList";
 import RatingBadge from "@/components/RatingBadge";
 import Button from "@/components/Button";
-import { hostels } from "@/data/hostels";
+import { getHostelById } from "@/lib/hostels";
+
+// cache() so generateMetadata and the page share one database query
+const getHostel = cache(getHostelById);
 
 interface HostelPageProps {
   params: Promise<{ id: string }>;
@@ -15,7 +19,7 @@ export async function generateMetadata({
   params,
 }: HostelPageProps): Promise<Metadata> {
   const { id } = await params;
-  const hostel = hostels.find((h) => h.id === id);
+  const hostel = await getHostel(id);
 
   if (!hostel) {
     return { title: "Hostel not found" };
@@ -25,11 +29,12 @@ export async function generateMetadata({
 
 export default async function HostelDetailPage({ params }: HostelPageProps) {
   const { id } = await params;
-  const hostel = hostels.find((h) => h.id === id);
+  const hostel = await getHostel(id);
 
   if (!hostel) {
     notFound();
   }
+
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">

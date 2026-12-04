@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import SectionHeading from "@/components/SectionHeading";
 import HostelsExplorer from "@/components/HostelsExplorer";
-import { hostels } from "@/data/hostels";
+import { getAllHostels } from "@/lib/hostels";
 
 export const metadata: Metadata = {
   title: "Hostels",
   description: "Search, filter and sort student hostels near your campus.",
 };
 
-export default function HostelsPage() {
+export default async function HostelsPage() {
+  const hostels = await getAllHostels(); // read straight from MongoDB in a Server Component
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <SectionHeading

@@ -3,7 +3,7 @@ import Hero from "@/components/Hero";
 import SectionHeading from "@/components/SectionHeading";
 import HostelCard from "@/components/HostelCard";
 import Button from "@/components/Button";
-import { hostels } from "@/data/hostels";
+import { getFeaturedHostels } from "@/lib/hostels";
 
 export const metadata: Metadata = {
   title: { absolute: "HostelHub | Student Hostel Finder" },
@@ -16,8 +16,8 @@ const steps = [
   { title: "Request a visit", text: "Send a visit request in a few clicks." },
 ];
 
-export default function HomePage() {
-  const featured = hostels.slice(0, 3);
+export default async function HomePage() {
+  const featured = await getFeaturedHostels(3); // top-rated three
 
   return (
     <>
