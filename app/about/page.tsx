@@ -17,7 +17,7 @@ export default function AboutPage() {
     <div className="mx-auto max-w-4xl px-4 py-12">
       <SectionHeading
         title="About HostelHub"
-        subtitle="A frontend project for CS4032 Web Programming"
+        subtitle="A project for CS4032 Web Programming"
       />
       <p className="mt-8 text-slate-700">
         HostelHub helps students find accommodation near their campus.
