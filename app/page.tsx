@@ -52,9 +52,9 @@ export default async function HomePage() {
             {steps.map((step, i) => (
               <div
                 key={step.title}
-                className="rounded-lg border p-6 text-center"
+                className="group rounded-xl border border-t-4 border-t-indigo-600 bg-white p-6 text-center shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
               >
-                <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-bold text-white">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-lg font-bold text-white ring-4 ring-indigo-100 transition duration-300 group-hover:scale-110">
                   {i + 1}
                 </span>
                 <h3 className="mt-4 font-semibold">{step.title}</h3>
