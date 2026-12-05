@@ -10,7 +10,7 @@ export const proxy = auth((req) => {
   const path = nextUrl.pathname;
   const user = req.auth?.user;
 
-  const protectedPrefixes = ["/dashboard", "/admin", "/shortlist", "/visit-request"];
+  const protectedPrefixes = ["/dashboard", "/admin", "/shortlist", "/visit-request", "/owner"];
   const isProtected = protectedPrefixes.some((p) => path === p || path.startsWith(p + "/"));
 
   // 1. Logged out on a protected page -> /login with callbackUrl
@@ -30,6 +30,11 @@ export const proxy = auth((req) => {
     return NextResponse.redirect(new URL("/403", nextUrl));
   }
 
+  // 4. Non-owner on /owner/* -> 403 page (admins use /admin/hostels instead)
+  if ((path === "/owner" || path.startsWith("/owner/")) && user?.role !== "OWNER") {
+    return NextResponse.redirect(new URL("/403", nextUrl));
+  }
+
   return NextResponse.next();
 });
 
@@ -39,6 +44,7 @@ export const config = {
     "/admin/:path*",
     "/shortlist/:path*",
     "/visit-request/:path*",
+    "/owner/:path*",
     "/login",
     "/register",
   ],
