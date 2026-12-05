@@ -1,65 +1,52 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/session";
-import { publicUserSelect } from "@/lib/users";
+import { deleteHostelAction } from "@/app/actions/hostels";
+import DeleteHostelButton from "@/components/admin/DeleteHostelButton";
 
-export default async function AdminPage() {
-  await requireRole(["ADMIN"]); // checked again on the server
+export default async function AdminHostelsPage() {
+  await requireRole(["ADMIN"]);
 
-  const [users, hostels, requests, recentUsers] = await Promise.all([
-    prisma.user.count(),
-    prisma.hostel.count(),
-    prisma.visitRequest.count(),
-    prisma.user.findMany({ select: publicUserSelect, orderBy: { createdAt: "desc" }, take: 10 }),
-  ]);
-
-  const stats = [
-    { label: "Users", value: users },
-    { label: "Hostels", value: hostels },
-    { label: "Visit requests", value: requests },
-  ];
+  const hostels = await prisma.hostel.findMany({
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, area: true, city: true, rent: true, owner: { select: { name: true } } },
+  });
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-bold">Admin dashboard</h1>
-
-      <div className="mb-8 flex flex-wrap gap-3">
-        <Link
-          href="/admin/hostels"
-          className="inline-block rounded-md bg-indigo-600 px-4 py-2 text-white transition hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md"
-        >
-          Manage hostels
-        </Link>
-        <Link
-          href="/dashboard"
-          className="inline-block rounded-md border border-indigo-600 px-4 py-2 text-indigo-600 transition hover:-translate-y-0.5 hover:bg-indigo-50 hover:shadow-md"
-        >
-          Manage visit requests
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Manage hostels ({hostels.length})</h1>
+        <Link href="/admin/hostels/new" className="rounded-md bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+          Add hostel
         </Link>
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-lg border p-4">
-            <p className="text-sm text-gray-500">{s.label}</p>
-            <p className="text-3xl font-bold">{s.value}</p>
-          </div>
-        ))}
-      </div>
-
-      <h2 className="mb-3 text-lg font-semibold">Recent users</h2>
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b"><th className="py-2">Name</th><th>Email</th><th>Role</th></tr>
-        </thead>
-        <tbody>
-          {recentUsers.map((u) => (
-            <tr key={u.id} className="border-b">
-              <td className="py-2">{u.name}</td><td>{u.email}</td><td>{u.role}</td>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b">
+              <th className="py-2">Name</th><th>Area</th><th>City</th><th>Rent</th><th>Owner</th><th></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {hostels.map((h) => (
+              <tr key={h.id} className="border-b">
+                <td className="py-2 font-medium">{h.name}</td>
+                <td>{h.area}</td>
+                <td>{h.city}</td>
+                <td>{h.rent.toLocaleString()}</td>
+                <td>{h.owner.name}</td>
+                <td>
+                  <div className="flex items-center gap-4">
+                    <Link href={`/admin/hostels/${h.id}/edit`} className="text-indigo-600 hover:underline">Edit</Link>
+                    <DeleteHostelButton action={deleteHostelAction.bind(null, h.id)} name={h.name} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }
