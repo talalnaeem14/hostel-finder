@@ -20,9 +20,7 @@ export default function AboutPage() {
         subtitle="A frontend project for CS4032 Web Programming"
       />
       <p className="mt-8 text-slate-700">
-        HostelHub helps students find accommodation near their campus. It uses
-        mock data only, with no backend, so actions such as shortlisting and
-        visit requests are handled with React state.
+        HostelHub helps students find accommodation near their campus.
       </p>
 
       <h2 className="mt-10 text-xl font-semibold">Our team</h2>
