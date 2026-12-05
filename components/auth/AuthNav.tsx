@@ -28,6 +28,9 @@ export default async function AuthNav() {
       >
         {user.role === "ADMIN" ? "Admin" : "Dashboard"}
       </Link>
+      {user.role === "OWNER" && (
+        <Link href="/owner/hostels" className="hover:text-indigo-600">My hostels</Link>
+      )}
       <form action={logoutAction}>
         <button
           type="submit"
