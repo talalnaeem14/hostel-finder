@@ -155,10 +155,9 @@ Pages stay Server Components and read directly from the database. `AuthNav` is a
 ## Links
 
 - **Repository:** https://github.com/talalnaeem14/hostel-finder
-- **Video demo:** TODO (Google Drive link, sharing set to Anyone with the link, Viewer)
+- **Video demo:** Submitted on the course portal as `Project_G49_Video.mp4` (not hosted online)
 - **Live site (Vercel, bonus):** https://hostel-finder-eosin.vercel.app/
 
 ## AI tools used
 
 - **Claude (Anthropic):** used for planning the work split, help with project setup and Git, and code assistance for the Prisma schema, seed script, authentication, proxy, hostel API, favourites, visit requests, dashboard, owner pages and README. All members reviewed and can explain the code they present.
-- TODO: add any other tools used (Copilot, ChatGPT and so on), if any.
